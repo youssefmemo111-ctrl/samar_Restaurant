@@ -46,18 +46,29 @@ export interface SeatingZone {
 }
 
 export const GENERATED_IMAGES = {
-  hero: '/src/assets/images/hero_sammar_dining_1796312746463.jpg',
-  steak: '/src/assets/images/dish_lamb_steak_plate_1796312746375.jpg',
-  brunch: '/src/assets/images/dish_truffle_brunch_eggs_1796312747274.jpg',
-  latte: '/src/assets/images/cafe_signature_latte_pourover_1796312747844.jpg',
-  dessert: '/src/assets/images/dessert_pistachio_date_tart_1796312747840.jpg',
-  patio: '/src/assets/images/zone_patio_cafe_lounge_1796312748556.jpg',
-  shisha: '/src/assets/images/lounge_shisha_terrace_1796313791580.jpg',
-  music: '/src/assets/images/stage_live_singing_oud_1796313791697.jpg',
-  games: '/src/assets/images/lounge_games_billiards_1796313791571.jpg',
-  galleryCoffee: '/src/assets/images/gallery_specialty_espresso_bar_1796318350908.jpg',
-  galleryFeast: '/src/assets/images/gallery_signature_woodfire_feast_1796318351552.jpg',
-  galleryAmbiance: '/src/assets/images/gallery_evening_lounge_ambiance_1796318352721.jpg',
+  hero: 'src/assets/images/hero_sammar_dining_1796312746463.jpg',
+
+  steak: 'src/assets/images/dish_lamb_steak_plate_1796312746375.jpg',
+
+  brunch: 'src/assets/images/dish_truffle_brunch_eggs_1796312747274.jpg',
+
+  latte: 'src/assets/images/cafe_signature_latte_pourover_1796312747844.jpg',
+
+  dessert: 'src/assets/images/dessert_pistachio_date_tart_1796312747840.jpg',
+
+  patio: 'src/assets/images/zone_patio_cafe_lounge_1796312748556.jpg',
+
+  shisha: 'src/assets/images/lounge_shisha_terrace_1796313791580.jpg',
+
+  music: 'src/assets/images/stage_live_singing_oud_1796313791697.jpg',
+
+  games: 'src/assets/images/lounge_games_billiards_1796313791571.jpg',
+
+  galleryCoffee: 'src/assets/images/gallery_specialty_espresso_bar_1796318350908.jpg',
+
+  galleryFeast: 'src/assets/images/gallery_signature_woodfire_feast_1796318351552.jpg',
+
+  galleryAmbiance: 'src/assets/images/gallery_evening_lounge_ambiance_1796318352721.jpg',
 } as const;
 
 export const MENU_ITEMS: MenuItem[] = [
