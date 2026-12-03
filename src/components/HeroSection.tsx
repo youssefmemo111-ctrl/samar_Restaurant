@@ -1,13 +1,22 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react';
 import { GENERATED_IMAGES } from '../data/catalog';
 import { TRANSLATIONS, type Language, type PageRoute } from '../i18n';
 
 interface HeroSectionProps {
   lang: Language;
   onNavigate: (page: PageRoute) => void;
+  healthMode: boolean;
+  onToggleHealthMode: () => void;
+  lowCalorieCount: number;
 }
 
-export function HeroSection({ lang, onNavigate }: HeroSectionProps) {
+export function HeroSection({
+  lang,
+  onNavigate,
+  healthMode,
+  onToggleHealthMode,
+  lowCalorieCount,
+}: HeroSectionProps) {
   const t = TRANSLATIONS[lang];
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
@@ -49,6 +58,60 @@ export function HeroSection({ lang, onNavigate }: HeroSectionProps) {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-[#231914]/25 bg-[#F2EDE6] text-[#231914] text-sm font-semibold hover:border-[#231914] transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>{t.hero.secondaryCta}</span>
+                </button>
+              </div>
+
+              {/* Homepage Health Mode Switch */}
+              <div
+                className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-150 ${
+                  healthMode
+                    ? 'border-[#2F6F4E]/50 bg-[#F4F9F6]'
+                    : 'border-[#E4DDD3] bg-[#F2EDE6]/70'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#231914]">
+                    <Leaf
+                      className={`w-4 h-4 shrink-0 ${
+                        healthMode ? 'text-[#2F6F4E]' : 'text-[#9A5B25]'
+                      }`}
+                    />
+                    <span>{t.homeHealth.toggleTitle}</span>
+                    <span aria-hidden="true" className="text-[#5C4D44]">
+                      ·
+                    </span>
+                    <span className="font-medium text-[#5C4D44] tabular-nums">
+                      {lowCalorieCount} {t.homeHealth.itemsSuffix}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5C4D44] leading-relaxed">
+                    {t.homeHealth.toggleDesc}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={healthMode}
+                  onClick={onToggleHealthMode}
+                  className={`inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center ${
+                    healthMode
+                      ? 'bg-[#2F6F4E] text-white border-[#2F6F4E]'
+                      : 'bg-[#FFFFFF] text-[#231914] border-[#E4DDD3] hover:border-[#2F6F4E]'
+                  }`}
+                >
+                  <span
+                    className={`inline-flex w-8 h-4 rounded-full p-0.5 transition-colors ${
+                      healthMode ? 'bg-white/25 justify-end' : 'bg-[#E4DDD3] justify-start'
+                    }`}
+                  >
+                    <span
+                      className={`w-3 h-3 rounded-full transition-transform ${
+                        healthMode ? 'bg-white' : 'bg-[#5C4D44]'
+                      }`}
+                    />
+                  </span>
+                  <span>{healthMode ? t.homeHealth.toggleOn : t.homeHealth.toggleOff}</span>
                 </button>
               </div>
             </div>

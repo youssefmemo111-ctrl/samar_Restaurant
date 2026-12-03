@@ -34,7 +34,7 @@
     },
     "Order": {
       "title": "Order",
-      "description": "Customer restaurant, specialty coffee, and shisha order.",
+      "description": "Customer restaurant, specialty coffee, shisha, and delivery order.",
       "type": "object",
       "properties": {
         "userId": {
@@ -50,12 +50,36 @@
         },
         "serviceType": {
           "type": "string",
-          "enum": ["dine_in", "pickup"]
+          "enum": ["dine_in", "pickup", "delivery"]
         },
         "tableNumber": {
           "type": "string",
           "minLength": 0,
           "maxLength": 16
+        },
+        "deliveryPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "deliveryNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "deliveryLat": {
+          "type": "number"
+        },
+        "deliveryLng": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
         },
         "items": {
           "type": "array",
@@ -79,7 +103,24 @@
           "format": "date-time"
         }
       },
-      "required": ["userId", "customerName", "serviceType", "tableNumber", "items", "subtotal", "vat", "total", "status", "createdAt"]
+      "required": [
+        "userId",
+        "customerName",
+        "serviceType",
+        "tableNumber",
+        "deliveryPhone",
+        "deliveryAddress",
+        "deliveryNotes",
+        "deliveryLat",
+        "deliveryLng",
+        "deliveryFee",
+        "items",
+        "subtotal",
+        "vat",
+        "total",
+        "status",
+        "createdAt"
+      ]
     },
     "Reservation": {
       "title": "Reservation",
@@ -206,6 +247,12 @@
           "minLength": 1,
           "maxLength": 80
         },
+        "showId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "tableNumber": {
           "type": "string",
           "minLength": 0,
@@ -218,14 +265,14 @@
         },
         "status": {
           "type": "string",
-          "enum": ["queued", "cancelled"]
+          "enum": ["queued", "played", "cancelled"]
         },
         "createdAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["userId", "guestName", "songTitle", "artistName", "tableNumber", "dedication", "status", "createdAt"]
+      "required": ["userId", "guestName", "songTitle", "artistName", "showId", "tableNumber", "dedication", "status", "createdAt"]
     },
     "LoungeBooking": {
       "title": "LoungeBooking",
@@ -279,6 +326,166 @@
         }
       },
       "required": ["userId", "bookingType", "itemLabel", "date", "timeSlot", "durationHours", "tableNumber", "price", "status", "createdAt"]
+    },
+    "ActiveOrder": {
+      "title": "ActiveOrder",
+      "description": "Real-time delivery order tracking record listened to by the customer.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "deliveryPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "deliveryNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "deliveryLat": {
+          "type": "number"
+        },
+        "deliveryLng": {
+          "type": "number"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["preparing", "out_for_delivery", "delivered"]
+        },
+        "etaMinutes": {
+          "type": "integer"
+        },
+        "courierName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "userId",
+        "customerName",
+        "deliveryPhone",
+        "deliveryAddress",
+        "deliveryNotes",
+        "deliveryLat",
+        "deliveryLng",
+        "itemsSummary",
+        "total",
+        "status",
+        "etaMinutes",
+        "courierName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuNutrition": {
+      "title": "MenuNutrition",
+      "description": "Nutritional facts and allergen details for each menu catalog item.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "calories": {
+          "type": "integer"
+        },
+        "proteinG": {
+          "type": "number"
+        },
+        "carbsG": {
+          "type": "number"
+        },
+        "fatG": {
+          "type": "number"
+        },
+        "fiberG": {
+          "type": "number"
+        },
+        "sugarG": {
+          "type": "number"
+        },
+        "sodiumMg": {
+          "type": "integer"
+        },
+        "caffeineMg": {
+          "type": "integer"
+        },
+        "allergensAr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "allergensEn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "isLowCalorie": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "itemId",
+        "calories",
+        "proteinG",
+        "carbsG",
+        "fatG",
+        "fiberG",
+        "sugarG",
+        "sodiumMg",
+        "caffeineMg",
+        "allergensAr",
+        "allergensEn",
+        "isLowCalorie",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -305,6 +512,14 @@
     "/lounge_bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/LoungeBooking" },
       "description": "Games lounge booth reservations and shisha service requests."
+    },
+    "/active_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ActiveOrder" },
+      "description": "Real-time delivery order tracking statuses."
+    },
+    "/menu_nutrition/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuNutrition" },
+      "description": "Nutritional breakdown and low-calorie metadata per menu item."
     }
   }
 }

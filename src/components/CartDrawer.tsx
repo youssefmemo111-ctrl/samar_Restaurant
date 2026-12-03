@@ -1,15 +1,31 @@
 import { useState } from 'react';
-import { CheckCircle2, Loader2, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { TRANSLATIONS, type Language } from '../i18n';
 import { useCart } from '../context/CartContext';
 import { useFirebase } from '../context/FirebaseContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { clampString, VALIDATION_LIMITS } from '../lib/validation';
+import {
+  DEFAULT_DELIVERY_CENTER,
+  DeliveryLocationPicker,
+  type LatLngPoint,
+} from './DeliveryLocationPicker';
 
 interface CartDrawerProps {
   lang: Language;
 }
+
+const DELIVERY_FEE_EGP = 35;
 
 export function CartDrawer({ lang }: CartDrawerProps) {
   const t = TRANSLATIONS[lang];
@@ -26,17 +42,38 @@ export function CartDrawer({ lang }: CartDrawerProps) {
   } = useCart();
   const { user, signInWithGoogle } = useFirebase();
 
-  const [serviceType, setServiceType] = useState<'dine_in' | 'pickup'>('dine_in');
+  const [serviceType, setServiceType] = useState<'dine_in' | 'pickup' | 'delivery'>('dine_in');
   const [tableNumber, setTableNumber] = useState('');
+  const [deliveryPhone, setDeliveryPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [deliveryCoords, setDeliveryCoords] = useState<LatLngPoint>(DEFAULT_DELIVERY_CENTER);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [confirmedType, setConfirmedType] = useState<'dine_in' | 'pickup' | 'delivery'>('dine_in');
 
   if (!isDrawerOpen) return null;
+
+  const deliveryFee = serviceType === 'delivery' ? DELIVERY_FEE_EGP : 0;
+  const grandTotal = total + deliveryFee;
 
   const handleCheckout = async () => {
     if (items.length === 0) return;
     setError(null);
+
+    const cleanAddress = clampString(deliveryAddress, 240);
+    const cleanPhone = clampString(deliveryPhone, VALIDATION_LIMITS.PHONE_MAX);
+    const cleanNotes = clampString(deliveryNotes, 160);
+
+    if (serviceType === 'delivery') {
+      if (cleanAddress.length < 5 || !VALIDATION_LIMITS.PHONE_REGEX.test(cleanPhone)) {
+        setError(t.cart.deliveryValidationError);
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -58,6 +95,12 @@ export function CartDrawer({ lang }: CartDrawerProps) {
           serviceType === 'dine_in'
             ? clampString(tableNumber || 'Host', VALIDATION_LIMITS.TABLE_NUM_MAX)
             : '',
+        deliveryPhone: serviceType === 'delivery' ? cleanPhone : '',
+        deliveryAddress: serviceType === 'delivery' ? cleanAddress : '',
+        deliveryNotes: serviceType === 'delivery' ? cleanNotes : '',
+        deliveryLat: serviceType === 'delivery' ? deliveryCoords.lat : 0,
+        deliveryLng: serviceType === 'delivery' ? deliveryCoords.lng : 0,
+        deliveryFee,
         items: items.slice(0, VALIDATION_LIMITS.ORDER_ITEMS_MAX).map((i) => ({
           sourceId: clampString(i.sourceId, 64),
           nameAr: clampString(i.nameAr, 120),
@@ -68,18 +111,50 @@ export function CartDrawer({ lang }: CartDrawerProps) {
         })),
         subtotal,
         vat,
-        total,
+        total: grandTotal,
         status: 'pending',
         createdAt: serverTimestamp(),
       };
 
+      const batch = writeBatch(db);
+      batch.set(orderRef, orderPayload);
+
+      if (serviceType === 'delivery') {
+        const itemsSummaryText = clampString(
+          items
+            .slice(0, VALIDATION_LIMITS.ORDER_ITEMS_MAX)
+            .map((i) => `${i.quantity}x ${lang === 'ar' ? i.nameAr : i.nameEn}`)
+            .join(lang === 'ar' ? '، ' : ', '),
+          240
+        );
+        const activeOrderRef = doc(db, 'active_orders', orderRef.id);
+        batch.set(activeOrderRef, {
+          orderId: orderRef.id,
+          userId: activeUser.uid,
+          customerName: clampString(activeUser.displayName || 'Guest', VALIDATION_LIMITS.NAME_MAX),
+          deliveryPhone: cleanPhone,
+          deliveryAddress: cleanAddress,
+          deliveryNotes: cleanNotes,
+          deliveryLat: deliveryCoords.lat,
+          deliveryLng: deliveryCoords.lng,
+          itemsSummary: itemsSummaryText || 'Delivery Order',
+          total: grandTotal,
+          status: 'preparing',
+          etaMinutes: 40,
+          courierName: '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
       try {
-        await setDoc(orderRef, orderPayload);
+        await batch.commit();
       } catch (err) {
         handleFirestoreError(err, OperationType.CREATE, `orders/${orderRef.id}`);
       }
 
       clearCart();
+      setConfirmedType(serviceType);
       setConfirmedOrderId(orderRef.id.slice(0, 8).toUpperCase());
     } catch (err) {
       setError(err instanceof Error ? err.message : t.toast.errorGeneric);
@@ -90,7 +165,13 @@ export function CartDrawer({ lang }: CartDrawerProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]">
-      <div className="w-full max-w-md bg-[#FAF8F5] h-full flex flex-col border-s border-[#E4DDD3] shadow-2xl">
+      <div
+        className={`w-full ${
+          serviceType === 'delivery' && items.length > 0 && !confirmedOrderId
+            ? 'max-w-lg'
+            : 'max-w-md'
+        } bg-[#FAF8F5] h-full flex flex-col border-s border-[#E4DDD3] shadow-2xl transition-all`}
+      >
         {/* Drawer Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4DDD3]">
           <div className="flex items-center gap-2.5">
@@ -119,7 +200,11 @@ export function CartDrawer({ lang }: CartDrawerProps) {
               </div>
               <div className="space-y-1.5">
                 <h4 className="text-lg font-bold text-[#231914]">{t.cart.confirmedTitle}</h4>
-                <p className="text-sm text-[#5C4D44] max-w-xs">{t.cart.confirmedDesc}</p>
+                <p className="text-sm text-[#5C4D44] max-w-xs">
+                  {confirmedType === 'delivery'
+                    ? t.cart.confirmedDeliveryDesc
+                    : t.cart.confirmedDesc}
+                </p>
               </div>
               <div className="px-5 py-3 rounded-lg bg-[#F2EDE6] border border-[#E4DDD3]">
                 <div className="text-xs text-[#5C4D44]">{t.cart.orderNumber}</div>
@@ -199,32 +284,45 @@ export function CartDrawer({ lang }: CartDrawerProps) {
                 </div>
               ))}
 
-              {/* Service Type Selector */}
-              <div className="pt-4 border-t border-[#E4DDD3] space-y-3">
-                <div className="text-xs font-semibold text-[#231914]">{t.cart.orderTypeLabel}</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setServiceType('dine_in')}
-                    className={`py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                      serviceType === 'dine_in'
-                        ? 'bg-[#231914] text-white border-[#231914]'
-                        : 'bg-[#FFFFFF] text-[#5C4D44] border-[#E4DDD3]'
-                    }`}
-                  >
-                    {t.cart.dineIn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setServiceType('pickup')}
-                    className={`py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                      serviceType === 'pickup'
-                        ? 'bg-[#231914] text-white border-[#231914]'
-                        : 'bg-[#FFFFFF] text-[#5C4D44] border-[#E4DDD3]'
-                    }`}
-                  >
-                    {t.cart.pickup}
-                  </button>
+              {/* Service Type Selector: Dine-In, Pickup, Delivery */}
+              <div className="pt-4 border-t border-[#E4DDD3] space-y-4">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#231914]">{t.cart.orderTypeLabel}</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setServiceType('dine_in')}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        serviceType === 'dine_in'
+                          ? 'bg-[#231914] text-white border-[#231914]'
+                          : 'bg-[#FFFFFF] text-[#5C4D44] border-[#E4DDD3]'
+                      }`}
+                    >
+                      {t.cart.dineIn}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setServiceType('pickup')}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        serviceType === 'pickup'
+                          ? 'bg-[#231914] text-white border-[#231914]'
+                          : 'bg-[#FFFFFF] text-[#5C4D44] border-[#E4DDD3]'
+                      }`}
+                    >
+                      {t.cart.pickup}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setServiceType('delivery')}
+                      className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        serviceType === 'delivery'
+                          ? 'bg-[#9A5B25] text-white border-[#9A5B25]'
+                          : 'bg-[#FFFFFF] text-[#5C4D44] border-[#E4DDD3]'
+                      }`}
+                    >
+                      {t.cart.delivery}
+                    </button>
+                  </div>
                 </div>
 
                 {serviceType === 'dine_in' && (
@@ -240,6 +338,67 @@ export function CartDrawer({ lang }: CartDrawerProps) {
                       placeholder={t.cart.tablePlaceholder}
                       className="w-full px-3.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#E4DDD3] text-sm text-[#231914] focus:outline-none focus:border-[#9A5B25]"
                     />
+                  </div>
+                )}
+
+                {serviceType === 'delivery' && (
+                  <div className="p-4 rounded-xl bg-[#F2EDE6] border border-[#E4DDD3] space-y-4">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#231914]">
+                      <MapPin className="w-4 h-4 text-[#9A5B25]" />
+                      <span>{t.cart.deliveryLocationTitle}</span>
+                    </div>
+
+                    <DeliveryLocationPicker
+                      lang={lang}
+                      position={deliveryCoords}
+                      onChangePosition={setDeliveryCoords}
+                      onSelectAddressText={(addr) => setDeliveryAddress(addr)}
+                    />
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-[#231914]">
+                        {t.cart.deliveryAddressLabel}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={240}
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder={t.cart.deliveryAddressPlaceholder}
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#E4DDD3] text-xs text-[#231914] focus:outline-none focus:border-[#9A5B25]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-[#231914]">
+                          {t.cart.deliveryPhoneLabel}
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          maxLength={VALIDATION_LIMITS.PHONE_MAX}
+                          value={deliveryPhone}
+                          onChange={(e) => setDeliveryPhone(e.target.value)}
+                          placeholder={t.cart.deliveryPhonePlaceholder}
+                          className="w-full px-3.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#E4DDD3] text-xs text-[#231914] focus:outline-none focus:border-[#9A5B25]"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-semibold text-[#231914]">
+                          {t.cart.deliveryNotesLabel}
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={160}
+                          value={deliveryNotes}
+                          onChange={(e) => setDeliveryNotes(e.target.value)}
+                          placeholder={t.cart.deliveryNotesPlaceholder}
+                          className="w-full px-3.5 py-2 rounded-lg bg-[#FFFFFF] border border-[#E4DDD3] text-xs text-[#231914] focus:outline-none focus:border-[#9A5B25]"
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -263,10 +422,18 @@ export function CartDrawer({ lang }: CartDrawerProps) {
                   {vat} {t.currency}
                 </span>
               </div>
+              {deliveryFee > 0 && (
+                <div className="flex justify-between text-[#5C4D44]">
+                  <span>{t.cart.deliveryFee}</span>
+                  <span className="tabular-nums">
+                    {deliveryFee} {t.currency}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-base font-bold text-[#231914] pt-2 border-t border-[#E4DDD3]">
                 <span>{t.cart.total}</span>
                 <span className="tabular-nums">
-                  {total} {t.currency}
+                  {grandTotal} {t.currency}
                 </span>
               </div>
             </div>

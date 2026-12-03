@@ -8,6 +8,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { PageSubNav } from './components/PageSubNav';
 import { HeroSection } from './components/HeroSection';
+import { HomeHealthSpotlight } from './components/HomeHealthSpotlight';
+import { HomeGallerySection } from './components/HomeGallerySection';
 import { HomeHubSection } from './components/HomeHubSection';
 import { SmartConcierge } from './components/SmartConcierge';
 import { MenuSection } from './components/MenuSection';
@@ -19,6 +21,7 @@ import { GamesPage } from './components/GamesPage';
 import { ReservationSection } from './components/ReservationSection';
 import { CartDrawer } from './components/CartDrawer';
 import { MyActivityPage } from './components/MyActivityPage';
+import { useMenuNutrition } from './lib/menuNutrition';
 
 const VALID_ROUTES: PageRoute[] = [
   'home',
@@ -33,7 +36,7 @@ const VALID_ROUTES: PageRoute[] = [
 ];
 
 function parseHashRoute(): PageRoute {
-  const raw = window.location.hash.replace(/^#\/?/, '') as PageRoute;
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0] as PageRoute;
   return VALID_ROUTES.includes(raw) ? raw : 'home';
 }
 
@@ -41,9 +44,36 @@ function RestaurantAppContent() {
   const [lang, setLang] = useState<Language>('ar');
   const [currentPage, setCurrentPage] = useState<PageRoute>(parseHashRoute);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [healthMode, setHealthMode] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('sammar_health_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const { toastMessage } = useCart();
+  const { nutritionById, lowCalorieIds } = useMenuNutrition();
+
+  const toggleHealthMode = () => {
+    setHealthMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('sammar_health_mode', String(next));
+      } catch {
+        // Ignore storage errors inside restricted frames
+      }
+      return next;
+    });
+  };
 
   const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -70,6 +100,22 @@ function RestaurantAppContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#231914]">
+      {mapsQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
       <Header lang={lang} currentPage={currentPage} onNavigate={navigateTo} />
 
       <main className="flex-1">
@@ -82,13 +128,34 @@ function RestaurantAppContent() {
 
         {currentPage === 'home' && (
           <>
-            <HeroSection lang={lang} onNavigate={navigateTo} />
+            <HeroSection
+              lang={lang}
+              onNavigate={navigateTo}
+              healthMode={healthMode}
+              onToggleHealthMode={toggleHealthMode}
+              lowCalorieCount={lowCalorieIds.size}
+            />
+            {healthMode && (
+              <HomeHealthSpotlight
+                lang={lang}
+                nutritionById={nutritionById}
+                onSelectItem={setSelectedItem}
+                onNavigate={navigateTo}
+              />
+            )}
+            <HomeGallerySection lang={lang} onNavigate={navigateTo} />
             <HomeHubSection lang={lang} onNavigate={navigateTo} />
           </>
         )}
 
         {currentPage === 'menu' && (
-          <MenuSection lang={lang} onSelectItem={setSelectedItem} />
+          <MenuSection
+            lang={lang}
+            onSelectItem={setSelectedItem}
+            healthMode={healthMode}
+            onToggleHealthMode={toggleHealthMode}
+            nutritionById={nutritionById}
+          />
         )}
 
         {currentPage === 'coffee-studio' && <CoffeeStudio lang={lang} />}
@@ -156,6 +223,7 @@ function RestaurantAppContent() {
       <CustomizeItemModal
         item={selectedItem}
         lang={lang}
+        nutrition={selectedItem ? nutritionById[selectedItem.id] : undefined}
         onClose={() => setSelectedItem(null)}
       />
       <CartDrawer lang={lang} />

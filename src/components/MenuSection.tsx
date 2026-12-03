@@ -1,15 +1,25 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Leaf, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { MENU_ITEMS, type DietaryTag, type MenuCategory, type MenuItem } from '../data/catalog';
 import { TRANSLATIONS, type Language } from '../i18n';
+import { LOW_CALORIE_THRESHOLD_KCAL, type MenuNutritionRecord } from '../lib/menuNutrition';
 import { MenuArtwork } from './MenuArtwork';
 
 interface MenuSectionProps {
   lang: Language;
   onSelectItem: (item: MenuItem) => void;
+  healthMode: boolean;
+  onToggleHealthMode: () => void;
+  nutritionById: Record<string, MenuNutritionRecord>;
 }
 
-export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
+export function MenuSection({
+  lang,
+  onSelectItem,
+  healthMode,
+  onToggleHealthMode,
+  nutritionById,
+}: MenuSectionProps) {
   const t = TRANSLATIONS[lang];
   const [selectedCategory, setSelectedCategory] = useState<'all' | MenuCategory>('all');
   const [selectedDietary, setSelectedDietary] = useState<'all' | DietaryTag>('all');
@@ -20,7 +30,7 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return MENU_ITEMS.filter((item) => {
+    const list = MENU_ITEMS.filter((item) => {
       if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
       if (selectedDietary !== 'all' && !item.dietary.includes(selectedDietary)) return false;
       if (q) {
@@ -29,7 +39,20 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
       }
       return true;
     });
-  }, [selectedCategory, selectedDietary, searchQuery]);
+
+    if (!healthMode) return list;
+
+    return [...list].sort((a, b) => {
+      const nutA = nutritionById[a.id];
+      const nutB = nutritionById[b.id];
+      const calA = nutA?.calories ?? a.calories;
+      const calB = nutB?.calories ?? b.calories;
+      const lowA = Boolean(nutA?.isLowCalorie || calA <= LOW_CALORIE_THRESHOLD_KCAL);
+      const lowB = Boolean(nutB?.isLowCalorie || calB <= LOW_CALORIE_THRESHOLD_KCAL);
+      if (lowA !== lowB) return lowA ? -1 : 1;
+      return calA - calB;
+    });
+  }, [selectedCategory, selectedDietary, searchQuery, healthMode, nutritionById]);
 
   return (
     <section id="menu" className="py-14 lg:py-20 border-b border-[#E4DDD3]">
@@ -42,15 +65,32 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
             </h2>
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-[#5C4D44] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.menu.searchPlaceholder}
-              className="w-full ps-10 pe-4 py-2.5 rounded-lg bg-[#F2EDE6] border border-[#E4DDD3] text-sm text-[#231914] placeholder:text-[#5C4D44]/70 focus:outline-none focus:border-[#9A5B25]"
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={healthMode}
+              onClick={onToggleHealthMode}
+              className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                healthMode
+                  ? 'bg-[#2F6F4E] text-white border-[#2F6F4E]'
+                  : 'bg-[#FAF8F5] text-[#231914] border-[#E4DDD3] hover:border-[#2F6F4E]'
+              }`}
+            >
+              <Leaf className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.menu.healthModeBtn}</span>
+            </button>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-[#5C4D44] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.menu.searchPlaceholder}
+                className="w-full ps-10 pe-4 py-2.5 rounded-lg bg-[#F2EDE6] border border-[#E4DDD3] text-sm text-[#231914] placeholder:text-[#5C4D44]/70 focus:outline-none focus:border-[#9A5B25]"
+              />
+            </div>
           </div>
         </div>
 
@@ -102,6 +142,13 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
           </div>
         </div>
 
+        {healthMode && (
+          <div className="rounded-xl border border-[#2F6F4E]/35 bg-[#F4F9F6] px-4 py-3 flex items-center gap-2.5 text-xs font-medium text-[#2F6F4E]">
+            <Leaf className="w-4 h-4 shrink-0" />
+            <span>{t.menu.healthModeActiveNote}</span>
+          </div>
+        )}
+
         {/* 3-Column Product Grid */}
         {filteredItems.length === 0 ? (
           <div className="bg-[#F2EDE6] border border-[#E4DDD3] rounded-xl p-10 text-center space-y-4">
@@ -121,6 +168,14 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
             {filteredItems.map((item) => {
+              const nut = nutritionById[item.id];
+              const calories = nut?.calories ?? item.calories;
+              const isLowCalorie = Boolean(
+                nut?.isLowCalorie || calories <= LOW_CALORIE_THRESHOLD_KCAL
+              );
+              const highlighted = healthMode && isLowCalorie;
+              const dimmed = healthMode && !isLowCalorie;
+
               const title = lang === 'ar' ? item.nameAr : item.nameEn;
               const desc = lang === 'ar' ? item.descAr : item.descEn;
               const categoryText = t.menu.categories[item.category];
@@ -132,7 +187,13 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
               return (
                 <article
                   key={item.id}
-                  className="group flex flex-col justify-between bg-[#FFFFFF] border border-[#E4DDD3] rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-0.5"
+                  className={`group flex flex-col justify-between rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 border ${
+                    highlighted
+                      ? 'bg-[#F7FBF8] border-[#2F6F4E] ring-1 ring-[#2F6F4E]/20'
+                      : dimmed
+                      ? 'bg-[#FFFFFF] border-[#E4DDD3] opacity-60 hover:opacity-100'
+                      : 'bg-[#FFFFFF] border-[#E4DDD3]'
+                  }`}
                 >
                   <div>
                     <MenuArtwork
@@ -144,10 +205,19 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
                     <div className="p-5 space-y-2.5">
                       {/* Zero-Pill Metadata */}
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5C4D44]">
+                        {highlighted && (
+                          <>
+                            <span className="inline-flex items-center gap-1 font-semibold text-[#2F6F4E]">
+                              <Leaf className="w-3 h-3" />
+                              <span>{t.menu.lowCaloriePick}</span>
+                            </span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         <span>{categoryText}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">
-                          {item.calories} {t.menu.kcal}
+                        <span className="tabular-nums font-medium text-[#231914]">
+                          {calories} {t.menu.kcal}
                         </span>
                         {dietaryText && (
                           <>
@@ -159,6 +229,34 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
 
                       <h3 className="text-base font-bold text-[#231914] leading-snug">{title}</h3>
                       <p className="text-sm text-[#5C4D44] leading-relaxed line-clamp-2">{desc}</p>
+
+                      {nut && (
+                        <div className="pt-2.5 border-t border-[#E4DDD3]/70 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5C4D44] tabular-nums">
+                          <span>
+                            {t.menu.proteinShort}:{' '}
+                            <strong className="text-[#231914]">
+                              {nut.proteinG}
+                              {t.menu.gramUnit}
+                            </strong>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t.menu.carbsShort}:{' '}
+                            <strong className="text-[#231914]">
+                              {nut.carbsG}
+                              {t.menu.gramUnit}
+                            </strong>
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {t.menu.fatShort}:{' '}
+                            <strong className="text-[#231914]">
+                              {nut.fatG}
+                              {t.menu.gramUnit}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -170,7 +268,11 @@ export function MenuSection({ lang, onSelectItem }: MenuSectionProps) {
                     <button
                       type="button"
                       onClick={() => onSelectItem(item)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F2EDE6] border border-[#E4DDD3] text-xs font-semibold text-[#231914] hover:bg-[#231914] hover:text-white hover:border-[#231914] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        highlighted
+                          ? 'bg-[#2F6F4E] border-[#2F6F4E] text-white hover:bg-[#24573D]'
+                          : 'bg-[#F2EDE6] border-[#E4DDD3] text-[#231914] hover:bg-[#231914] hover:text-white hover:border-[#231914]'
+                      }`}
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{t.menu.customizeBtn}</span>

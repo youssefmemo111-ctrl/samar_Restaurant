@@ -23,6 +23,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'youssefmemo111@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -56,17 +63,34 @@ service cloud.firestore {
     }
 
     function isValidOrder(data) {
-      return data.keys().hasAll(['userId', 'customerName', 'serviceType', 'tableNumber', 'items', 'subtotal', 'vat', 'total', 'status', 'createdAt']) &&
-        data.keys().hasOnly(['userId', 'customerName', 'serviceType', 'tableNumber', 'items', 'subtotal', 'vat', 'total', 'status', 'createdAt']) &&
+      return data.keys().hasAll([
+          'userId', 'customerName', 'serviceType', 'tableNumber',
+          'deliveryPhone', 'deliveryAddress', 'deliveryNotes',
+          'deliveryLat', 'deliveryLng', 'deliveryFee',
+          'items', 'subtotal', 'vat', 'total', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'customerName', 'serviceType', 'tableNumber',
+          'deliveryPhone', 'deliveryAddress', 'deliveryNotes',
+          'deliveryLat', 'deliveryLng', 'deliveryFee',
+          'items', 'subtotal', 'vat', 'total', 'status', 'createdAt'
+        ]) &&
         isValidId(data.userId) &&
         data.userId == request.auth.uid &&
         data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
-        data.serviceType in ['dine_in', 'pickup'] &&
+        data.serviceType in ['dine_in', 'pickup', 'delivery'] &&
         data.tableNumber is string && data.tableNumber.size() <= 16 &&
+        data.deliveryPhone is string && data.deliveryPhone.size() <= 24 &&
+        data.deliveryAddress is string && data.deliveryAddress.size() <= 240 &&
+        data.deliveryNotes is string && data.deliveryNotes.size() <= 160 &&
+        data.deliveryLat is number && data.deliveryLat >= -90 && data.deliveryLat <= 90 &&
+        data.deliveryLng is number && data.deliveryLng >= -180 && data.deliveryLng <= 180 &&
+        data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 200 &&
+        (data.serviceType != 'delivery' || (isValidPhone(data.deliveryPhone) && data.deliveryAddress.size() >= 5)) &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 25 && data.items[0] is map &&
         data.subtotal is number && data.subtotal > 0 &&
         data.vat is number && data.vat >= 0 &&
-        data.total is number && data.total >= data.subtotal &&
+        data.total is number && data.total >= data.subtotal + data.deliveryFee &&
         data.status in ['pending', 'preparing', 'ready'] &&
         data.createdAt is timestamp;
     }
@@ -102,16 +126,17 @@ service cloud.firestore {
     }
 
     function isValidSongRequest(data) {
-      return data.keys().hasAll(['userId', 'guestName', 'songTitle', 'artistName', 'tableNumber', 'dedication', 'status', 'createdAt']) &&
-        data.keys().hasOnly(['userId', 'guestName', 'songTitle', 'artistName', 'tableNumber', 'dedication', 'status', 'createdAt']) &&
+      return data.keys().hasAll(['userId', 'guestName', 'songTitle', 'artistName', 'showId', 'tableNumber', 'dedication', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'guestName', 'songTitle', 'artistName', 'showId', 'tableNumber', 'dedication', 'status', 'createdAt']) &&
         isValidId(data.userId) &&
         data.userId == request.auth.uid &&
         data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80 &&
         data.songTitle is string && data.songTitle.size() >= 2 && data.songTitle.size() <= 120 &&
         data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+        isValidId(data.showId) && data.showId.size() <= 40 &&
         data.tableNumber is string && data.tableNumber.size() <= 16 &&
         data.dedication is string && data.dedication.size() <= 160 &&
-        data.status in ['queued', 'cancelled'] &&
+        data.status in ['queued', 'played', 'cancelled'] &&
         data.createdAt is timestamp;
     }
 
@@ -129,6 +154,62 @@ service cloud.firestore {
         data.price is number && data.price >= 0 &&
         data.status in ['active', 'cancelled'] &&
         data.createdAt is timestamp;
+    }
+
+    function isValidActiveOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'userId', 'customerName', 'deliveryPhone',
+          'deliveryAddress', 'deliveryNotes', 'deliveryLat', 'deliveryLng',
+          'itemsSummary', 'total', 'status', 'etaMinutes', 'courierName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'userId', 'customerName', 'deliveryPhone',
+          'deliveryAddress', 'deliveryNotes', 'deliveryLat', 'deliveryLng',
+          'itemsSummary', 'total', 'status', 'etaMinutes', 'courierName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderId) &&
+        isValidId(data.userId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        isValidPhone(data.deliveryPhone) &&
+        data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 240 &&
+        data.deliveryNotes is string && data.deliveryNotes.size() <= 160 &&
+        data.deliveryLat is number && data.deliveryLat >= -90 && data.deliveryLat <= 90 &&
+        data.deliveryLng is number && data.deliveryLng >= -180 && data.deliveryLng <= 180 &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 240 &&
+        data.total is number && data.total > 0 &&
+        data.status in ['preparing', 'out_for_delivery', 'delivered'] &&
+        data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 180 &&
+        data.courierName is string && data.courierName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuNutrition(data) {
+      return data.keys().hasAll([
+          'itemId', 'calories', 'proteinG', 'carbsG', 'fatG',
+          'fiberG', 'sugarG', 'sodiumMg', 'caffeineMg',
+          'allergensAr', 'allergensEn', 'isLowCalorie', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'itemId', 'calories', 'proteinG', 'carbsG', 'fatG',
+          'fiberG', 'sugarG', 'sodiumMg', 'caffeineMg',
+          'allergensAr', 'allergensEn', 'isLowCalorie', 'updatedAt'
+        ]) &&
+        isValidId(data.itemId) && data.itemId.size() <= 64 &&
+        data.calories is int && data.calories >= 0 && data.calories <= 5000 &&
+        data.proteinG is number && data.proteinG >= 0 && data.proteinG <= 500 &&
+        data.carbsG is number && data.carbsG >= 0 && data.carbsG <= 500 &&
+        data.fatG is number && data.fatG >= 0 && data.fatG <= 500 &&
+        data.fiberG is number && data.fiberG >= 0 && data.fiberG <= 200 &&
+        data.sugarG is number && data.sugarG >= 0 && data.sugarG <= 300 &&
+        data.sodiumMg is int && data.sodiumMg >= 0 && data.sodiumMg <= 10000 &&
+        data.caffeineMg is int && data.caffeineMg >= 0 && data.caffeineMg <= 1000 &&
+        data.allergensAr is string && data.allergensAr.size() <= 160 &&
+        data.allergensEn is string && data.allergensEn.size() <= 160 &&
+        data.isLowCalorie is bool &&
+        data.updatedAt is timestamp;
     }
 
     // Users Collection
@@ -202,10 +283,13 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['bookedCount', 'updatedAt']);
     }
 
-    // Song Requests Collection (Live Singing Nights)
+    // Song Requests Collection (Live Singing Nights — visible to performers on stage)
     match /song_requests/{requestId} {
-      allow get: if isSignedIn() && isValidId(requestId) && existing().userId == request.auth.uid;
-      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isValidId(requestId) && (
+        existing().status == 'queued' ||
+        (isSignedIn() && (existing().userId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'queued' || (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin()));
       allow create: if isVerifiedUser() &&
         isValidId(requestId) &&
         isValidSongRequest(incoming()) &&
@@ -214,12 +298,14 @@ service cloud.firestore {
       allow update: if isVerifiedUser() &&
         isValidId(requestId) &&
         isValidSongRequest(incoming()) &&
-        existing().userId == request.auth.uid &&
         existing().status == 'queued' &&
-        incoming().status == 'cancelled' &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+        (
+          (existing().userId == request.auth.uid && incoming().status == 'cancelled') ||
+          (isAdmin() && incoming().status in ['played', 'cancelled'])
+        );
     }
 
     // Lounge Bookings Collection (Games Booths & Shisha Service)
@@ -240,6 +326,57 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+    }
+
+    // Active Delivery Orders Collection (Real-time delivery status tracking)
+    match /active_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidActiveOrder(incoming()) &&
+        incoming().orderId == orderId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'preparing' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidActiveOrder(incoming()) &&
+        existing().status != 'delivered' &&
+        incoming().orderId == existing().orderId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'etaMinutes', 'courierName', 'updatedAt'])
+          ) ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'out_for_delivery' &&
+            incoming().status == 'delivered' &&
+            incoming().etaMinutes == 0 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'etaMinutes', 'updatedAt'])
+          )
+        );
+    }
+
+    // Menu Nutrition Collection (Public non-PII nutritional facts per dish)
+    match /menu_nutrition/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.calories is int && resource.data.calories >= 0;
+      allow create: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuNutrition(incoming()) &&
+        incoming().itemId == itemId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidMenuNutrition(incoming()) &&
+        incoming().itemId == existing().itemId &&
+        incoming().updatedAt == request.time;
     }
   }
 }

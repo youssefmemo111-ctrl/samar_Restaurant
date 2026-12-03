@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Check, Minus, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Leaf, Minus, Plus, X } from 'lucide-react';
 import type { MenuItem } from '../data/catalog';
 import { TRANSLATIONS, type Language } from '../i18n';
 import { useCart } from '../context/CartContext';
+import {
+  computeCustomizedNutrition,
+  DEFAULT_MENU_NUTRITION,
+  type MenuNutritionRecord,
+} from '../lib/menuNutrition';
 import { clampString, VALIDATION_LIMITS } from '../lib/validation';
 
 interface CustomizeItemModalProps {
   item: MenuItem | null;
   lang: Language;
+  nutrition?: MenuNutritionRecord;
   onClose: () => void;
 }
 
-export function CustomizeItemModal({ item, lang, onClose }: CustomizeItemModalProps) {
+export function CustomizeItemModal({
+  item,
+  lang,
+  nutrition,
+  onClose,
+}: CustomizeItemModalProps) {
   const t = TRANSLATIONS[lang];
   const { addItem, showToast } = useCart();
 
@@ -28,6 +39,28 @@ export function CustomizeItemModal({ item, lang, onClose }: CustomizeItemModalPr
       setQuantity(1);
     }
   }, [item]);
+
+  const effectiveNutrition = useMemo(() => {
+    if (!item) return null;
+    const baseNutrition =
+      nutrition ??
+      DEFAULT_MENU_NUTRITION[item.id] ?? {
+        itemId: item.id,
+        calories: item.calories,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        fiberG: 0,
+        sugarG: 0,
+        sodiumMg: 0,
+        caffeineMg: 0,
+        allergensAr: '',
+        allergensEn: '',
+        isLowCalorie: item.calories <= 250,
+      };
+    const sizeId = selectedSizeId || item.sizes[0]?.id || '';
+    return computeCustomizedNutrition(baseNutrition, sizeId, selectedAddons);
+  }, [item, nutrition, selectedSizeId, selectedAddons]);
 
   if (!item) return null;
 
@@ -71,6 +104,9 @@ export function CustomizeItemModal({ item, lang, onClose }: CustomizeItemModalPr
     onClose();
   };
 
+  const allergensText =
+    lang === 'ar' ? effectiveNutrition?.allergensAr : effectiveNutrition?.allergensEn;
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
@@ -98,6 +134,92 @@ export function CustomizeItemModal({ item, lang, onClose }: CustomizeItemModalPr
         </div>
 
         <div className="p-5 space-y-6">
+          {/* Live Firestore Nutritional Information */}
+          {effectiveNutrition && (
+            <div
+              className={`rounded-xl border p-4 space-y-3 ${
+                effectiveNutrition.isLowCalorie
+                  ? 'bg-[#F4F9F6] border-[#2F6F4E]/35'
+                  : 'bg-[#FFFFFF] border-[#E4DDD3]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-[#231914]">
+                  {t.modal.nutritionTitle}{' '}
+                  <span className="font-normal text-[#5C4D44]">· {t.modal.perServing}</span>
+                </div>
+                {effectiveNutrition.isLowCalorie && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F6F4E]">
+                    <Leaf className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.modal.lowCalorieBadge}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-4 gap-2 pt-1 border-t border-[#E4DDD3]/70">
+                <div className="space-y-0.5">
+                  <div className="text-[11px] text-[#5C4D44]">{t.modal.calories}</div>
+                  <div className="text-sm font-bold text-[#231914] tabular-nums">
+                    {effectiveNutrition.calories}{' '}
+                    <span className="text-[11px] font-normal text-[#5C4D44]">{t.menu.kcal}</span>
+                  </div>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-[11px] text-[#5C4D44]">{t.modal.protein}</div>
+                  <div className="text-sm font-bold text-[#231914] tabular-nums">
+                    {effectiveNutrition.proteinG}
+                    <span className="text-[11px] font-normal text-[#5C4D44]"> {t.menu.gramUnit}</span>
+                  </div>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-[11px] text-[#5C4D44]">{t.modal.carbs}</div>
+                  <div className="text-sm font-bold text-[#231914] tabular-nums">
+                    {effectiveNutrition.carbsG}
+                    <span className="text-[11px] font-normal text-[#5C4D44]"> {t.menu.gramUnit}</span>
+                  </div>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-[11px] text-[#5C4D44]">{t.modal.fat}</div>
+                  <div className="text-sm font-bold text-[#231914] tabular-nums">
+                    {effectiveNutrition.fatG}
+                    <span className="text-[11px] font-normal text-[#5C4D44]"> {t.menu.gramUnit}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5C4D44] tabular-nums pt-2 border-t border-[#E4DDD3]/70">
+                <span>
+                  {t.modal.fiber}: {effectiveNutrition.fiberG}
+                  {t.menu.gramUnit}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t.modal.sugar}: {effectiveNutrition.sugarG}
+                  {t.menu.gramUnit}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t.modal.sodium}: {effectiveNutrition.sodiumMg} {t.modal.mgUnit}
+                </span>
+                {effectiveNutrition.caffeineMg > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t.modal.caffeine}: {effectiveNutrition.caffeineMg} {t.modal.mgUnit}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {allergensText && (
+                <div className="text-xs text-[#5C4D44]">
+                  <span className="font-semibold text-[#231914]">{t.modal.allergens}</span>{' '}
+                  <span>{allergensText}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Sizes */}
           {item.sizes.length > 0 && (
             <div className="space-y-2.5">

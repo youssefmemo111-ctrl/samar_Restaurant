@@ -55,6 +55,9 @@ export const GENERATED_IMAGES = {
   shisha: '/src/assets/images/lounge_shisha_terrace_1796313791580.jpg',
   music: '/src/assets/images/stage_live_singing_oud_1796313791697.jpg',
   games: '/src/assets/images/lounge_games_billiards_1796313791571.jpg',
+  galleryCoffee: '/src/assets/images/gallery_specialty_espresso_bar_1796318350908.jpg',
+  galleryFeast: '/src/assets/images/gallery_signature_woodfire_feast_1796318351552.jpg',
+  galleryAmbiance: '/src/assets/images/gallery_evening_lounge_ambiance_1796318352721.jpg',
 } as const;
 
 export const MENU_ITEMS: MenuItem[] = [
@@ -527,8 +530,21 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Oud & Oriental Percussion',
     genreAr: 'عود وطرب عربي أصيل',
     genreEn: 'Acoustic Oud & Classic Arabic Tarab',
+    experienceAr: 'أكثر من 14 عاماً على مسارح دار الأوبرا والزمالك',
+    experienceEn: '14+ years performing across Cairo Opera House & Zamalek stages',
     bioAr: 'أمسية طربية دافئة تمزج بين الموشحات الكلاسيكية وروائع الزمن الجميل على أوتار العود الحي.',
     bioEn: 'An intimate evening weaving classical Arabic muwashahat and golden-era tarab melodies on live oud.',
+    extendedBioAr:
+      'عازف عود ومؤدٍ مصري تخرّج في بيت العود العربي، ويشتهر بتقديم تقاسيم مرتجلة على مقامات البياتي والحجاز والراست بمصاحبة الرق والطبلة في أجواء صالونات القاهرة الدافئة.',
+    extendedBioEn:
+      'Trained at the Cairo Arabic Oud House, Tarek leads a three-piece acoustic ensemble celebrated for expressive maqam taqasim and golden-era Cairo salon tarab.',
+    specialtiesAr: ['تقاسيم العود الكلاسيكية', 'الطرب الشرقي الأصيل', 'الموشحات الأندلسية'],
+    specialtiesEn: ['Classical Oud Taqasim', 'Golden-Era Arabic Tarab', 'Andalusian Muwashahat'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@tarekelmenshawy.oud', url: 'https://instagram.com/tarekelmenshawy.oud' },
+      { platform: 'youtube' as const, handle: 'Al-Watar Live Sessions', url: 'https://youtube.com/@alwatarsessions' },
+      { platform: 'spotify' as const, handle: 'Tarek El-Menshawy', url: 'https://open.spotify.com' },
+    ],
     repertoire: [
       { titleAr: 'سألوني الناس', titleEn: 'Saalouni El Nas', originalArtistAr: 'فيروز', originalArtistEn: 'Fairouz' },
       { titleAr: 'أهواك', titleEn: 'Ahwak', originalArtistAr: 'عبد الحليم حافظ', originalArtistEn: 'Abdel Halim Hafez' },
@@ -548,8 +564,21 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Vocals, Upright Piano & Contrabass',
     genreAr: 'أغانٍ فيروزية وجاز شرقي',
     genreEn: 'Fairouz Tributes & Oriental Jazz',
+    experienceAr: 'مغنية جاز عربي وشاركت في مهرجان القاهرة للجاز',
+    experienceEn: 'Cairo Jazz Festival alumna · 9 years vocal & chamber jazz',
     bioAr: 'توزيع معاصر لأشهر أغاني فيروز والرحابنة بروح الجاز الهادئ على أضواء الشموع.',
     bioEn: 'Warm candlelit jazz arrangements of classic Rahbani & Fairouz ballads.',
+    extendedBioAr:
+      'تمزج ليلى بين النغم الشرقي الدافئ وهارمونيات الجاز الناعمة مع بيانو أكوستيك وكونترباص، لتعيد صياغة أغنيات الرحابنة وفيروز وداليدا بلمسة حميمية تلائم أمسيات القهوة.',
+    extendedBioEn:
+      'Layla pairs silky jazz phrasing with Levant and Cairo classics, reimagining Rahbani, Fairouz, and Mediterranean chansons over upright piano and brushed percussion.',
+    specialtiesAr: ['الجاز الشرقي المعاصر', 'أعمال الرحابنة وفيروز', 'الشانسون المتوسطي'],
+    specialtiesEn: ['Oriental Vocal Jazz', 'Fairouz & Rahbani Tributes', 'Mediterranean Chanson'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@layla.acoustictrio', url: 'https://instagram.com/layla.acoustictrio' },
+      { platform: 'spotify' as const, handle: 'Layla Acoustic Trio', url: 'https://open.spotify.com' },
+      { platform: 'youtube' as const, handle: 'Layla Trio Studio', url: 'https://youtube.com/@laylatriostudio' },
+    ],
     repertoire: [
       { titleAr: 'كيفك إنت', titleEn: 'Kifak Enta', originalArtistAr: 'فيروز', originalArtistEn: 'Fairouz' },
       { titleAr: 'نسم علينا الهوى', titleEn: 'Nassam Alayna El Hawa', originalArtistAr: 'فيروز', originalArtistEn: 'Fairouz' },
@@ -569,8 +598,20 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Acoustic Guitar & Vocals',
     genreAr: 'بوب هادئ وكلاسيكيات عربية',
     genreEn: 'Warm Acoustic Pop & Arabic Classics',
+    experienceAr: 'مؤلف موسيقي وعازف أكوستيك جيتار في مسارح القاهرة المستقلة',
+    experienceEn: 'Independent Cairo acoustic songwriter · 200+ live club nights',
     bioAr: 'جلسة غنائية تفاعلية بالأكوستيك جيتار تجمع بين الأغاني الشبابية الهادئة والكلاسيكيات.',
     bioEn: 'Interactive acoustic guitar set blending contemporary Arabic indie hits and warm classics.',
+    extendedBioAr:
+      'يعزف كريم بأسلوب الفنجرستيل الدافئ مع غناء تفاعلي قريب من الحضور، مقدماً مزيجاً متجدداً من البوب العربي الهادئ وأغاني التسعينيات والكلاسيكيات المحبوبة.',
+    extendedBioEn:
+      'Known for intricate fingerstyle nylon-guitar arrangements and warm crowd singalongs spanning 90s Arabic pop nostalgia, acoustic indie, and golden melodies.',
+    specialtiesAr: ['جيتار فينجرستيل', 'إندي وبوب عربي هادئ', 'أغاني التسعينيات أكوستيك'],
+    specialtiesEn: ['Fingerstyle Acoustic Guitar', 'Arabic Acoustic Indie', '90s Nostalgic Classics'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@karimwagih.music', url: 'https://instagram.com/karimwagih.music' },
+      { platform: 'youtube' as const, handle: 'Karim Wagih Unplugged', url: 'https://youtube.com/@karimwagihmusic' },
+    ],
     repertoire: [
       { titleAr: 'تملي معاك', titleEn: 'Tamally Maak', originalArtistAr: 'عمرو دياب', originalArtistEn: 'Amr Diab' },
       { titleAr: 'كل ما أقول التوبة', titleEn: 'Kol Ma Aoul El Toba', originalArtistAr: 'عبد الحليم حافظ', originalArtistEn: 'Abdel Halim Hafez' },
@@ -590,8 +631,21 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Qanun & Cello Duet',
     genreAr: 'مقامات شرقية وسماعيات',
     genreEn: 'Oriental Maqam & Instrumental Chamber',
+    experienceAr: 'عازفة قانون معتمدة بالموسيقى العربية منذ 10 سنوات',
+    experienceEn: 'Conservatory-trained qanun soloist · 10 years ensemble experience',
     bioAr: 'تناغم آلة القانون مع التشيلو في أمسية هادئة تناسب عشاق القهوة المختصة والعشاء.',
     bioEn: 'Serene qanun and cello dialogue ideal for late evening coffee and unhurried dining.',
+    extendedBioAr:
+      'تقدّم ندى حواراً موسيقياً راقياً بين أوتار القانون النحاسية ودفء التشيلو، مع مقطوعات سماعيات ومقدمات موسيقية كلاسيكية تمنح صالة العشاء هدوءاً وفخامة خاصة.',
+    extendedBioEn:
+      'Nada brings together crystal-clear 78-string qanun textures and resonant cello harmonies, specializing in instrumental samai compositions and lyrical chamber ballads.',
+    specialtiesAr: ['عزف القانون الشرقي', 'موسيقى الحجرة الشرقية', 'السماعيات والمقامات'],
+    specialtiesEn: ['Classical Qanun Solo', 'Oriental Chamber Duets', 'Traditional Samai & Maqam'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@nadaelsherif.qanun', url: 'https://instagram.com/nadaelsherif.qanun' },
+      { platform: 'spotify' as const, handle: 'Nada El-Sherif Chamber', url: 'https://open.spotify.com' },
+      { platform: 'youtube' as const, handle: 'Nada Qanun Sessions', url: 'https://youtube.com/@nadaqanun' },
+    ],
     repertoire: [
       { titleAr: 'لما بدا يتثنى', titleEn: 'Lamma Bada Yatathanna', originalArtistAr: 'تراث أندلسي', originalArtistEn: 'Andalusian Heritage' },
       { titleAr: 'قارئة الفنجان', titleEn: 'Qareat El Fingan', originalArtistAr: 'عبد الحليم حافظ', originalArtistEn: 'Abdel Halim Hafez' },
@@ -611,8 +665,20 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Analog Vinyl Turntables',
     genreAr: 'سول هادئ ولو-فاي عربي',
     genreEn: 'Downtempo Soul & Arabic Vinyl',
+    experienceAr: 'مكتبة أسطوانات خاصة تضم أكثر من 900 ألبوم عربي وسول كلاسيكي',
+    experienceEn: 'Curated analog crate-diggers · 900+ vintage Arabic & soul pressings',
     bioAr: 'مختارات موسيقية على أسطوانات الفينيل لتجربة عمل وقهوة هادئة في بداية الأسبوع.',
     bioEn: 'Curated analog vinyl selections crafted for focused evening coffee and conversation.',
+    extendedBioAr:
+      'رحلة صوتية دافئة على جهاز الأسطوانات التناظري تجمع بين تسجيلات السبعينيات المصرية النادرة وإيقاعات السول والنيوجاز الهادئ المناسبة لسهرات الأصدقاء والعمل المريح.',
+    extendedBioEn:
+      'An all-analog listening session spinning rare 1970s Cairo pressings alongside warm neo-soul and downtempo groove at conversation-friendly volume.',
+    specialtiesAr: ['فينيل السبعينيات العربي', 'داون-تمبو وسول دافئ', 'موسيقى جلسات القهوة'],
+    specialtiesEn: ['70s Arabic Vinyl Archives', 'Warm Neo-Soul & Downtempo', 'Evening Café Ambient Groove'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@sammar.vinylclub', url: 'https://instagram.com/sammar.vinylclub' },
+      { platform: 'spotify' as const, handle: 'SAMMAR Vinyl Mixtapes', url: 'https://open.spotify.com' },
+    ],
     repertoire: [
       { titleAr: 'أنا لك على طول', titleEn: 'Ana Lak Ala Toul', originalArtistAr: 'عبد الحليم (ريمكس هادئ)', originalArtistEn: 'Abdel Halim (Downtempo)' },
       { titleAr: 'عاشق الروح', titleEn: 'Asheq El Rouh', originalArtistAr: 'محمد عبد الوهاب', originalArtistEn: 'Mohamed Abdel Wahab' },
@@ -632,8 +698,21 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Grand Piano & Dual Vocals',
     genreAr: 'بالاد عربي وعالمي',
     genreEn: 'Arabic & International Ballads',
+    experienceAr: 'ثنائي هارموني وبيانو في أمسيات الزمالك منذ 2020',
+    experienceEn: 'Harmonic piano-vocal duo performing in Zamalek since 2020',
     bioAr: 'ثنائي غنائي يقدم روائع البالاد العربي والعالمي بإحساس دافئ وتوزيع بسيط.',
     bioEn: 'Intimate vocal harmonies paired with live piano across Arabic and timeless international ballads.',
+    extendedBioAr:
+      'يجتمع يوسف على البيانو وصوت سارة المتناغم لتقديم ثنائيات غنائية تمزج بين البالاد العربي الحديث وكلاسيكيات السول والفرانكو أراب بأسلوب راقٍ.',
+    extendedBioEn:
+      'Youssef and Sara craft rich two-part vocal harmonies around acoustic grand piano, flowing effortlessly between modern Arabic ballads and timeless soul standards.',
+    specialtiesAr: ['الهارموني الصوتي الثنائي', 'بيانو أكوستيك بالاد', 'سول كلاسيكي وعربي'],
+    specialtiesEn: ['Dual Vocal Harmonies', 'Acoustic Piano Ballads', 'Arabic & Classic Soul'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@youssefandsara.live', url: 'https://instagram.com/youssefandsara.live' },
+      { platform: 'youtube' as const, handle: 'Youssef & Sara Duets', url: 'https://youtube.com/@youssefandsaraduets' },
+      { platform: 'spotify' as const, handle: 'Youssef & Sara', url: 'https://open.spotify.com' },
+    ],
     repertoire: [
       { titleAr: 'على بالي', titleEn: 'Ala Bali', originalArtistAr: 'شيرين', originalArtistEn: 'Sherine' },
       { titleAr: 'موعود', titleEn: 'Mawoud', originalArtistAr: 'عبد الحليم حافظ', originalArtistEn: 'Abdel Halim Hafez' },
@@ -653,8 +732,20 @@ export const LIVE_MUSIC_SCHEDULE = [
     instrumentEn: 'Nay Flute, Oud & Percussion',
     genreAr: 'فلكلور مصري معاصر',
     genreEn: 'Contemporary Egyptian Folk & Lounge',
+    experienceAr: 'رباعي موسيقي يحيي تراث النيل بروح التراس العصري',
+    experienceEn: '4-piece ensemble reviving Egyptian Nile folk with modern terrace groove',
     bioAr: 'أجواء وسط الأسبوع المبهجة مع أنغام الناي المصري والإيقاعات الدافئة في التراس.',
     bioEn: 'Mid-week terrace session blending warm Egyptian nay melodies with acoustic groove.',
+    extendedBioAr:
+      'تأخذك فرقة سهرة النيل في جولة مبهجة عبر الفلكلور المصري الأصيل بإعادة توزيع أكوستيك تناسب سهرات التراس والشيشة، مع تألق خاص لآلة الناي والدف.',
+    extendedBioEn:
+      'Nile Breeze brings high-spirit Egyptian folk classics, soulful nay solos, and warm hand percussion crafted for lively Wednesday nights on the terrace.',
+    specialtiesAr: ['عزف الناي المصري', 'الفلكلور النيلي المعاصر', 'إيقاعات التراس الشرقية'],
+    specialtiesEn: ['Soulful Egyptian Nay', 'Modern Egyptian Folk', 'Acoustic Terrace Percussion'],
+    socials: [
+      { platform: 'instagram' as const, handle: '@nilebreeze.ensemble', url: 'https://instagram.com/nilebreeze.ensemble' },
+      { platform: 'youtube' as const, handle: 'Nile Breeze Live', url: 'https://youtube.com/@nilebreezelive' },
+    ],
     repertoire: [
       { titleAr: 'يا بنت السلطان', titleEn: 'Ya Bent El Sultan', originalArtistAr: 'أحمد عدوية (أكوستيك)', originalArtistEn: 'Ahmed Adaweya (Acoustic)' },
       { titleAr: 'سهر الليالي', titleEn: 'Sahar El Layali', originalArtistAr: 'فيروز', originalArtistEn: 'Fairouz' },
