@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile and language preference.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["ar", "en"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "preferredLang", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer restaurant, specialty coffee, and shisha order.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["dine_in", "pickup"]
+        },
+        "tableNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 25 ordered items."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "vat": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "preparing", "ready"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "customerName", "serviceType", "tableNumber", "items", "subtotal", "vat", "total", "status", "createdAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Customer table reservation in a selected seating zone and time slot.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["09:00", "11:30", "14:00", "17:30", "20:00", "22:00"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["indoor", "patio", "cafe_quiet", "chef_counter", "shisha_terrace", "stage_front", "games_lounge"]
+        },
+        "slotKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partySize": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "guestName", "phone", "date", "timeSlot", "zone", "slotKey", "partySize", "notes", "status", "createdAt"]
+    },
+    "SlotAvailability": {
+      "title": "SlotAvailability",
+      "description": "Non-PII table occupancy counter per date, time slot, and seating zone.",
+      "type": "object",
+      "properties": {
+        "slotKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "enum": ["09:00", "11:30", "14:00", "17:30", "20:00", "22:00"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["indoor", "patio", "cafe_quiet", "chef_counter", "shisha_terrace", "stage_front", "games_lounge"]
+        },
+        "bookedCount": {
+          "type": "integer"
+        },
+        "maxCapacity": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slotKey", "date", "timeSlot", "zone", "bookedCount", "maxCapacity", "updatedAt"]
+    },
+    "SongRequest": {
+      "title": "SongRequest",
+      "description": "Live music night song request submitted by a guest.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "songTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tableNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "dedication": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "guestName", "songTitle", "artistName", "tableNumber", "dedication", "status", "createdAt"]
+    },
+    "LoungeBooking": {
+      "title": "LoungeBooking",
+      "description": "Games lounge booth booking or live shisha service request.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["billiards", "ps5_vip", "board_games", "shisha_service"]
+        },
+        "itemLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "durationHours": {
+          "type": "integer"
+        },
+        "tableNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "price": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "bookingType", "itemLabel", "date", "timeSlot", "durationHours", "tableNumber", "price", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile and preferred interface language."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer food, coffee, and shisha orders."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Customer table reservations."
+    },
+    "/slot_availability/{slotKey}": {
+      "schema": { "$ref": "#/entities/SlotAvailability" },
+      "description": "Table occupancy counter per date, time slot, and seating zone."
+    },
+    "/song_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/SongRequest" },
+      "description": "Guest live music song requests."
+    },
+    "/lounge_bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/LoungeBooking" },
+      "description": "Games lounge booth reservations and shisha service requests."
+    }
+  }
+}
