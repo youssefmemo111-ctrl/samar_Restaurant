@@ -1,0 +1,6 @@
+{
+  "name": "SAMMAR Kitchen & Roastery",
+  "description": "Smart bilingual restaurant and specialty café platform with AI pairing concierge, interactive menu customization, step-by-step coffee studio, and real-time table reservations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
